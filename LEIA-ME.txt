@@ -1,0 +1,53 @@
+PONTO DAS LOJAS — APLICATIVO INSTALÁVEL (casca)
+================================================
+
+Esta pasta transforma o link do Apps Script num aplicativo com ícone próprio,
+que abre em tela cheia no celular ou tablet. É o mesmo modelo do Financeiro da Casa.
+Os dados continuam todos na planilha Google da dona das lojas. A casca guarda
+só a "moldura" do app e nenhum dado de funcionário.
+
+1) PUBLICAR NO GITHUB PAGES (uma vez só)
+   - Entre no GitHub e crie um repositório PÚBLICO chamado: ponto-lojas
+   - Clique em "Add file" > "Upload files" e envie TODOS os arquivos desta pasta
+     (os arquivos soltos, não a pasta).
+   - Vá em Settings > Pages > Source: "Deploy from a branch" > Branch: main / (root) > Save.
+   - Em 1 ou 2 minutos o endereço fica pronto:
+     https://SEU-USUARIO.github.io/ponto-lojas/
+
+2) INSTALAR EM CADA APARELHO
+   - Android (Chrome): abra o endereço > menu ⋮ > "Instalar app" ou "Adicionar à tela inicial".
+   - iPhone/iPad (Safari): abra o endereço > botão Compartilhar > "Adicionar à Tela de Início".
+
+3) CONFIGURAR NA PRIMEIRA ABERTURA
+   - Aparelho da loja: na Área do gestor > aba Lojas, copie o "link do ponto"
+     daquela loja, cole no app e toque em "Usar como ponto desta loja".
+   - Aparelho da dona/gerente: cole qualquer link de loja e toque em
+     "Este aparelho é do gestor".
+
+4) MENU DO APARELHO
+   - SEGURE por 1 segundo o botãozinho ⚙ no canto inferior esquerdo.
+   - Opções: Tela de ponto, Área do gestor, Recarregar, Trocar a loja deste aparelho.
+   - O menu só abre segurando o botão, para o funcionário não mexer sem querer.
+
+5) RECURSOS DO APARELHO DA LOJA
+   - Mantém a tela ligada enquanto o app está aberto (Android/Chrome).
+   - Recarrega sozinho de madrugada (3h) para pegar a versão mais nova.
+   - Sem internet: mostra o aviso e volta sozinho quando a conexão retorna.
+
+OPCIONAL: no index.html existe a linha  var LINK_DO_APP = "";
+   Se colar ali o link do app SEM o "?loja=..." (terminando em /exec), os aparelhos
+   passam a pedir só o código da loja (L001, L002...). Se deixar vazio, o repositório
+   público não guarda nenhum link, o que é mais reservado.
+
+ATUALIZAÇÕES
+   - Mudanças no Apps Script aparecem sozinhas no app, DESDE QUE publicadas em
+     Implantar > Gerenciar implantações > lápis > Versão: "Nova versão"
+     (assim o link /exec continua o mesmo).
+   - Se criar uma implantação NOVA, o link muda e cada aparelho precisa ser
+     reconfigurado (menu ⚙ > Trocar a loja deste aparelho).
+
+PONTOS DE ATENÇÃO
+   - Localização: dentro do app instalado, alguns aparelhos podem não liberar o GPS
+     para o Google. Nesse caso a marcação é gravada normalmente, como "Sem localização".
+   - iPhone: o Safari pode apagar a configuração depois de muitos dias sem uso.
+     Se acontecer, basta colar o link da loja de novo.

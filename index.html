@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ponto das Lojas</title>
+<meta name="theme-color" content="#1f3b57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ponto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #eef2f6; overflow: hidden;
+               font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1c2733; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #eef2f6; }
+  .tela { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+          padding: 24px; background: #1f3b57; color: #fff; text-align: center; overflow-y: auto; }
+  .tela.ativa { display: flex; }
+  .caixa { width: 100%; max-width: 420px; }
+  .caixa img { width: 88px; height: 88px; border-radius: 20px; }
+  .caixa h1 { font-size: 22px; margin: 14px 0 6px; }
+  .caixa p { font-size: 15px; opacity: .88; line-height: 1.45; margin: 6px 0; }
+  .form { background: #fff; color: #1c2733; border-radius: 16px; padding: 16px; margin-top: 18px; text-align: left; }
+  .form label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 6px; }
+  .form textarea, .form input { width: 100%; font-size: 15px; padding: 11px; border: 1px solid #c5cfd9;
+                                 border-radius: 10px; font-family: inherit; }
+  .form textarea { height: 92px; resize: none; }
+  .dica { font-size: 13px; color: #5b6b7b; margin-top: 6px; }
+  .erro { color: #a50e0e; font-size: 14px; margin-top: 10px; min-height: 18px; }
+  button { font-size: 16px; font-weight: 700; border: none; border-radius: 12px; padding: 14px; width: 100%;
+           margin-top: 12px; cursor: pointer; background: #1e8e3e; color: #fff; font-family: inherit; }
+  button.sec { background: #e8eef5; color: #1f3b57; }
+  button.verm { background: #fce8e6; color: #a50e0e; }
+  .carregando .roda { width: 42px; height: 42px; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff;
+                      border-radius: 50%; margin: 18px auto 0; animation: gira 1s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+
+  /* botão discreto do menu (segurar 1 segundo para abrir) */
+  #engrenagem { position: fixed; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: 34px; height: 34px;
+                border-radius: 50%; background: rgba(31,59,87,.12); color: #1f3b57; display: none;
+                align-items: center; justify-content: center; font-size: 17px; z-index: 5; user-select: none;
+                -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #engrenagem.visivel { display: flex; }
+  #engrenagem.segurando { background: rgba(31,59,87,.45); color: #fff; }
+  #menu { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end;
+          justify-content: center; z-index: 10; }
+  #menu.ativo { display: flex; }
+  #menu .folha { background: #fff; width: 100%; max-width: 460px; border-radius: 18px 18px 0 0;
+                 padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  #menu h2 { margin: 0 0 4px; font-size: 18px; }
+  #menu .info { font-size: 13px; color: #5b6b7b; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<!-- 1ª abertura: configurar este aparelho -->
+<div class="tela" id="telaConfig">
+  <div class="caixa">
+    <img src="icon-192.png" alt="">
+    <h1>Configurar este aparelho</h1>
+    <p>Na Área do gestor, abra a aba <b>Lojas</b>, copie o <b>link do ponto</b> da loja onde este aparelho vai ficar e cole aqui.</p>
+    <div class="form">
+      <div id="blocoLink">
+        <label for="campoLink">Link do ponto da loja</label>
+        <textarea id="campoLink" placeholder="https://script.google.com/macros/s/.../exec?loja=L001"></textarea>
+      </div>
+      <div id="blocoCodigo" style="display:none">
+        <label for="campoLoja">Código da loja</label>
+        <input id="campoLoja" placeholder="Ex.: L001" autocapitalize="characters">
+        <div class="dica">O código aparece no fim do link da loja (depois de "loja=").</div>
+      </div>
+      <div class="erro" id="erroConfig"></div>
+      <button id="btSalvarLoja">Usar como ponto desta loja</button>
+      <button class="sec" id="btSalvarGestor">Este aparelho é do gestor</button>
+    </div>
+  </div>
+</div>
+
+<!-- carregando -->
+<div class="tela carregando" id="telaCarregando">
+  <div class="caixa">
+    <img src="icon-192.png" alt="">
+    <h1>Ponto das Lojas</h1>
+    <p>Carregando…</p>
+    <div class="roda"></div>
+  </div>
+</div>
+
+<!-- sem internet -->
+<div class="tela" id="telaOffline">
+  <div class="caixa">
+    <img src="icon-192.png" alt="">
+    <h1>Sem internet</h1>
+    <p>O ponto precisa de internet para registrar o horário oficial. Assim que a conexão voltar, o app abre sozinho.</p>
+    <button class="sec" id="btTentar">Tentar de novo</button>
+  </div>
+</div>
+
+<iframe id="app" title="Ponto das Lojas" allow="geolocation; clipboard-write"></iframe>
+
+<div id="engrenagem" title="Segure para abrir o menu">⚙</div>
+
+<div id="menu">
+  <div class="folha">
+    <h2>Menu do aparelho</h2>
+    <div class="info" id="infoAparelho"></div>
+    <button class="sec" id="mPonto">Tela de ponto</button>
+    <button class="sec" id="mGestor">Área do gestor</button>
+    <button class="sec" id="mRecarregar">Recarregar</button>
+    <button class="verm" id="mTrocar">Trocar a loja deste aparelho</button>
+    <button id="mFechar">Fechar</button>
+  </div>
+</div>
+
+<script>
+  /*
+   * OPCIONAL: cole entre as aspas o link do app SEM a parte "?loja=..."
+   * (ex.: https://script.google.com/macros/s/AKfy.../exec). Assim, na primeira
+   * abertura, o aparelho só pede o código da loja (L001, L002...).
+   * Se deixar vazio, o aparelho pede o link completo da loja.
+   */
+  var LINK_DO_APP = "";
+
+  var CHAVE = 'pontoLojas.config.v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var config = ler();
+  var telaAtual = 'ponto';
+
+  function ler() {
+    try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; }
+  }
+  function gravar(c) {
+    config = c;
+    try { localStorage.setItem(CHAVE, JSON.stringify(c)); } catch (e) { /* segue só nesta sessão */ }
+  }
+  function apagar() {
+    config = null;
+    try { localStorage.removeItem(CHAVE); } catch (e) {}
+  }
+
+  function mostrarTela(id) {
+    ['telaConfig', 'telaCarregando', 'telaOffline'].forEach(function (t) { $(t).classList.toggle('ativa', t === id); });
+    $('app').style.display = id ? 'none' : 'block';
+    $('engrenagem').classList.toggle('visivel', !id);
+  }
+
+  /* "https://script.google.com/macros/s/XXX/exec?loja=L001" → {base, loja} */
+  function lerLink(txt) {
+    txt = String(txt || '').trim();
+    var m = txt.match(/https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec/);
+    if (!m) return null;
+    var loja = '';
+    var q = txt.split('?')[1] || '';
+    q.split('&').forEach(function (par) {
+      var kv = par.split('=');
+      if (kv[0] === 'loja' && kv[1]) loja = decodeURIComponent(kv[1]).trim();
+    });
+    return { base: m[0], loja: loja };
+  }
+
+  function urlDe(modo) {
+    if (!config) return '';
+    if (modo === 'gestor') return config.base + '?admin=1&casca=1';
+    return config.base + '?' + (config.loja ? 'loja=' + encodeURIComponent(config.loja) + '&' : '') + 'casca=1';
+  }
+
+  function abrir(modo) {
+    telaAtual = modo || (config && config.modo === 'gestor' ? 'gestor' : 'ponto');
+    if (!navigator.onLine) { mostrarTela('telaOffline'); return; }
+    mostrarTela('telaCarregando');
+    $('app').src = urlDe(telaAtual);
+    ultimaCarga = Date.now();
+  }
+
+  $('app').addEventListener('load', function () {
+    var src = $('app').getAttribute('src') || '';
+    if (config && src.indexOf('https://') === 0 && !$('telaOffline').classList.contains('ativa')) mostrarTela(null);
+  });
+
+  /* ---------- configuração inicial ---------- */
+  function prepararConfig() {
+    var preset = lerLink(LINK_DO_APP);
+    $('blocoLink').style.display = preset ? 'none' : 'block';
+    $('blocoCodigo').style.display = preset ? 'block' : 'none';
+    $('erroConfig').textContent = '';
+    mostrarTela('telaConfig');
+  }
+
+  $('btSalvarLoja').addEventListener('click', function () {
+    var preset = lerLink(LINK_DO_APP);
+    var info = preset ? { base: preset.base, loja: $('campoLoja').value.trim().toUpperCase() } : lerLink($('campoLink').value);
+    if (!info) { $('erroConfig').textContent = 'Link inválido. Copie o link completo da loja na Área do gestor.'; return; }
+    if (!info.loja) {
+      $('erroConfig').textContent = preset ? 'Informe o código da loja (ex.: L001).'
+        : 'Este link não tem a loja. Use o link que aparece na aba Lojas da Área do gestor.';
+      return;
+    }
+    gravar({ base: info.base, loja: info.loja, modo: 'ponto' });
+    abrir('ponto');
+  });
+
+  $('btSalvarGestor').addEventListener('click', function () {
+    var preset = lerLink(LINK_DO_APP);
+    var info = preset || lerLink($('campoLink').value);
+    if (!info) { $('erroConfig').textContent = 'Cole o link do app (qualquer link de loja serve).'; return; }
+    gravar({ base: info.base, loja: info.loja || '', modo: 'gestor' });
+    abrir('gestor');
+  });
+
+  /* ---------- menu (segurar o botão por 1 segundo) ---------- */
+  var timerSegurar = null;
+  function iniciarSegurar(e) {
+    e.preventDefault();
+    $('engrenagem').classList.add('segurando');
+    timerSegurar = setTimeout(function () {
+      $('engrenagem').classList.remove('segurando');
+      abrirMenu();
+    }, 1000);
+  }
+  function soltar() {
+    clearTimeout(timerSegurar);
+    $('engrenagem').classList.remove('segurando');
+  }
+  ['pointerdown'].forEach(function (ev) { $('engrenagem').addEventListener(ev, iniciarSegurar); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('engrenagem').addEventListener(ev, soltar); });
+  $('engrenagem').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  function abrirMenu() {
+    $('infoAparelho').textContent = config
+      ? (config.modo === 'gestor' ? 'Aparelho do gestor' : 'Ponto da loja ' + config.loja) : '';
+    $('mPonto').style.display = config && config.loja ? 'block' : 'none';
+    $('menu').classList.add('ativo');
+  }
+  function fecharMenu() { $('menu').classList.remove('ativo'); }
+  $('mFechar').addEventListener('click', fecharMenu);
+  $('menu').addEventListener('click', function (e) { if (e.target === $('menu')) fecharMenu(); });
+  $('mPonto').addEventListener('click', function () { fecharMenu(); abrir('ponto'); });
+  $('mGestor').addEventListener('click', function () { fecharMenu(); abrir('gestor'); });
+  $('mRecarregar').addEventListener('click', function () { fecharMenu(); abrir(telaAtual); });
+  $('mTrocar').addEventListener('click', function () {
+    if (!confirm('Trocar a loja deste aparelho? Será preciso colar o link novamente.')) return;
+    fecharMenu(); apagar(); $('app').src = 'about:blank'; prepararConfig();
+  });
+
+  /* ---------- internet ---------- */
+  window.addEventListener('offline', function () { mostrarTela('telaOffline'); });
+  window.addEventListener('online', function () { if (config) abrir(telaAtual); });
+  $('btTentar').addEventListener('click', function () { if (config) abrir(telaAtual); else prepararConfig(); });
+
+  /* ---------- tablet da loja: manter a tela ligada e recarregar 1x por dia ---------- */
+  var travaTela = null, ultimaCarga = 0;
+  function manterTelaLigada() {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').then(function (t) { travaTela = t; }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    manterTelaLigada();
+    // voltou depois de muitas horas em segundo plano: recarrega para pegar a versão mais nova
+    if (config && Date.now() - ultimaCarga > 6 * 3600 * 1000) abrir(telaAtual);
+  });
+  setInterval(function () {
+    var h = new Date().getHours();
+    if (config && h === 3 && Date.now() - ultimaCarga > 2 * 3600 * 1000) abrir(telaAtual);
+  }, 30 * 60 * 1000);
+
+  /* ---------- início ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+  manterTelaLigada();
+  if (config && config.base) abrir(); else prepararConfig();
+</script>
+</body>
+</html>
